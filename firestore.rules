@@ -1,0 +1,176 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidShopProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.shopName is string &&
+             data.shopName.size() >= 1 &&
+             data.shopName.size() <= 80 &&
+             (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 80)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 25)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidCustomer(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 80 &&
+             data.phone is string &&
+             data.phone.size() <= 25 &&
+             data.note is string &&
+             data.note.size() <= 200 &&
+             data.totalBaki is number &&
+             data.totalBaki >= 0 &&
+             data.totalBaki <= 1000000000 &&
+             data.totalJoma is number &&
+             data.totalJoma >= 0 &&
+             data.totalJoma <= 1000000000 &&
+             data.netBalance is number &&
+             data.netBalance >= -1000000000 &&
+             data.netBalance <= 1000000000 &&
+             data.transactionCount is int &&
+             data.transactionCount >= 0 &&
+             data.transactionCount <= 1000000 &&
+             (!('lastReminderAt' in data) || (data.lastReminderAt is timestamp && data.lastReminderAt <= request.time)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.customerId is string &&
+             isValidId(data.customerId) &&
+             data.type in ['BAKI', 'JOMA'] &&
+             data.amount is number &&
+             data.amount > 0 &&
+             data.amount <= 100000000 &&
+             data.note is string &&
+             data.note.size() <= 200 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'shopName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'shopName', 'ownerName', 'phone', 'createdAt', 'updatedAt']) &&
+                       isValidShopProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidShopProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'ownerName', 'phone', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(customerId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(customerId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'phone', 'note',
+                           'totalBaki', 'totalJoma', 'netBalance',
+                           'transactionCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'phone', 'note',
+                           'totalBaki', 'totalJoma', 'netBalance',
+                           'transactionCount', 'lastReminderAt',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCustomer(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(customerId) &&
+                         isValidCustomer(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'note', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['totalBaki', 'totalJoma', 'netBalance', 'transactionCount', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['lastReminderAt', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(customerId);
+
+        match /transactions/{transactionId} {
+          allow get: if isOwner(userId) && isValidId(customerId) && isValidId(transactionId);
+          allow list: if isOwner(userId) && isValidId(customerId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(customerId) &&
+                           isValidId(transactionId) &&
+                           incoming().keys().hasAll([
+                             'userId', 'customerId', 'type', 'amount',
+                             'note', 'createdAt', 'updatedAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'userId', 'customerId', 'type', 'amount',
+                             'note', 'createdAt', 'updatedAt'
+                           ]) &&
+                           incoming().customerId == customerId &&
+                           isValidTransaction(incoming()) &&
+                           existsAfter(/databases/$(database)/documents/users/$(userId)/customers/$(customerId));
+
+          allow update: if isOwner(userId) &&
+                           isValidId(customerId) &&
+                           isValidId(transactionId) &&
+                           isValidTransaction(incoming()) &&
+                           incoming().userId == existing().userId &&
+                           incoming().customerId == existing().customerId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['type', 'amount', 'note', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(customerId) && isValidId(transactionId);
+        }
+      }
+    }
+  }
+}

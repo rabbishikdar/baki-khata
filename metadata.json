@@ -1,0 +1,6 @@
+{
+  "name": "বাকি খাতা",
+  "description": "দোকান ও ব্যবসার বাকি হিসাব রাখা এবং হোয়াটসঅ্যাপ ও এসএমএস-এর মাধ্যমে কাস্টমারকে তাগাদা পাঠানোর সহজ ডিজিটাল বাকি খাতা।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

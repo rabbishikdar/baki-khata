@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Shopkeeper profile settings used for branding due reminders.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Business or shop name shown in reminders."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Shopkeeper display name."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Shopkeeper contact phone number."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "shopName", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "A customer ledger account tracking total due (Baki) and payments (Joma).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer full name."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer mobile number for WhatsApp and SMS reminders."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional address or note about the customer."
+        },
+        "totalBaki": {
+          "type": "number",
+          "description": "Cumulative credit given to the customer."
+        },
+        "totalJoma": {
+          "type": "number",
+          "description": "Cumulative payments received from the customer."
+        },
+        "netBalance": {
+          "type": "number",
+          "description": "Net receivable balance (totalBaki - totalJoma)."
+        },
+        "transactionCount": {
+          "type": "integer",
+          "description": "Total number of ledger transactions for this customer."
+        },
+        "lastReminderAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp of last sent reminder."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of customer creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last customer update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "phone",
+        "note",
+        "totalBaki",
+        "totalJoma",
+        "netBalance",
+        "transactionCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LedgerTransaction": {
+      "title": "LedgerTransaction",
+      "description": "Individual Baki (credit given) or Joma (payment received) entry for a customer.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Parent customer document ID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["BAKI", "JOMA"],
+          "description": "Entry type: BAKI (credit given) or JOMA (payment received)."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Transaction amount in Taka (> 0)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional description of items or payment mode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of transaction creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last transaction update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "customerId",
+        "type",
+        "amount",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Shopkeeper profile settings scoped per authenticated user."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer ledger accounts belonging to a shopkeeper."
+    },
+    "/users/{userId}/customers/{customerId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/LedgerTransaction" },
+      "description": "Individual Baki and Joma transactions for a specific customer."
+    }
+  }
+}

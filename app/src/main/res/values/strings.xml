@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">বাকি খাতা</string>
+    <string name="default_shop_name">আমার বাকি খাতা</string>
+    <string name="auth_title">বাকি খাতা</string>
+    <string name="auth_subtitle">আপনার দোকানের সব বাকি হিসাব নিরাপদে রাখুন এবং এক ক্লিকে WhatsApp বা SMS-এ তাগাদা পাঠান।</string>
+    <string name="sign_in_google">Google দিয়ে সাইন ইন করুন</string>
+    <string name="total_receivable_label">মোট পাবো (বাকি)</string>
+    <string name="total_collected_label">মোট আদায়</string>
+    <string name="due_customers_label">বাকি গ্রাহক</string>
+    <string name="total_customers_label">মোট গ্রাহক</string>
+    <string name="add_customer">নতুন গ্রাহক</string>
+    <string name="search_customer_hint">নাম বা মোবাইল নম্বর খুঁজুন…</string>
+    <string name="give_baki">বাকি দিলাম</string>
+    <string name="take_joma">জমা নিলাম</string>
+    <string name="send_whatsapp">WhatsApp</string>
+    <string name="send_sms">SMS</string>
+</resources>
